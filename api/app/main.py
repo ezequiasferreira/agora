@@ -134,7 +134,7 @@ def _classificar_erro_banco(
     return ErrorResponse(
         error_type="DB_QUERY_ERROR",
         message=(
-            f"Erro ao executar a consulta: {exc}"
+            "Não foi possível executar a consulta."
         ),
     )
 
@@ -209,7 +209,7 @@ def executar_query(
             ),
         )
 
-    except Exception as erro:
+    except Exception:
         return JSONResponse(
             status_code=(
                 status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -217,7 +217,7 @@ def executar_query(
             content=jsonable_encoder(
                 ErrorResponse(
                     error_type="INTERNAL_ERROR",
-                    message=str(erro),
+                    message="Falha interna ao executar a consulta.",
                 )
             ),
         )

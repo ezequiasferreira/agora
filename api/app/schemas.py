@@ -20,6 +20,7 @@ class ErrorResponse(BaseModel):
     success: bool = False
     error_type: str
     message: str
+    executed_sql: None = None
 
 
 class AskRequest(BaseModel):

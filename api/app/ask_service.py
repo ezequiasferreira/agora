@@ -5,6 +5,7 @@ import psycopg2
 from dotenv import load_dotenv
 
 from app import db
+from app.config import settings
 from app.query_validator import (
     QueryValidationError,
     validar_sql,
@@ -162,7 +163,8 @@ def _obter_componentes():
 
     if _tradutor is None:
         _tradutor = TradutorNL2SQL(
-            llm_provider=_provedor
+            llm_provider=_provedor,
+            semantic_profile=settings.semantic_profile,
         )
 
     if _respondedor is None:

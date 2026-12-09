@@ -565,7 +565,12 @@ def processar_pergunta(
     # 7. ESTRUTURA COMPATÍVEL COM O RESPONDEDOR
     # --------------------------------------------------------
 
+    aviso_consulta = resultado_llm.get("message")
+    aviso_consulta = aviso_consulta.strip() if isinstance(aviso_consulta, str) else None
+    aviso_consulta = aviso_consulta or None
+
     resposta_dados = {
+        "query_limitation": aviso_consulta,
         "success": True,
         "columns": colunas,
         "rows": linhas,
@@ -585,9 +590,7 @@ def processar_pergunta(
         )
     )
 
-    uso_resposta = (
-        provedor.obter_ultimo_uso()
-    )
+    uso_resposta = provedor.obter_ultimo_uso() if linhas else None
 
     uso_total = _somar_usos(
         uso_sql,
@@ -607,9 +610,11 @@ def processar_pergunta(
         "NO_DATA",
     }:
         return {
-            "success": False,
-            "status": status_final,
-            "answer": mensagem_final,
+            "success": True,
+            "status": "PARTIAL_ANSWER",
+            "answer": "A consulta foi executada, mas a explicação automática não pôde ser produzida. Consulte os dados retornados.",
+            "query_limitation": aviso_consulta,
+            "answer_limitation": "Falha na geração da narrativa.",
             "generated_sql": sql_validado,
             "columns": colunas,
             "rows": linhas,
@@ -624,8 +629,9 @@ def processar_pergunta(
 
     return {
         "success": True,
-        "status": status_final,
+        "status": "PARTIAL_ANSWER" if aviso_consulta and status_final == "ANSWER" else status_final,
         "answer": mensagem_final,
+        "query_limitation": aviso_consulta,
         "generated_sql": sql_validado,
         "columns": colunas,
         "rows": linhas,

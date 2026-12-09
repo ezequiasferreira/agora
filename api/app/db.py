@@ -1,4 +1,5 @@
 import time
+from threading import Lock
 
 import psycopg2
 from psycopg2.pool import ThreadedConnectionPool
@@ -7,6 +8,7 @@ from psycopg2.extensions import make_dsn
 from app.config import settings
 
 _pool: ThreadedConnectionPool | None = None
+_pool_lock = Lock()
 
 
 def build_dsn(*, connect_timeout: int = 2) -> str:
@@ -108,7 +110,9 @@ def verificar_conexao() -> bool:
 def configurar_pool() -> None:
     global _pool
 
-    _pool = criar_pool()
+    with _pool_lock:
+        if _pool is None:
+            _pool = criar_pool()
 
 
 def fechar_pool() -> None:
@@ -121,12 +125,14 @@ def fechar_pool() -> None:
 
 def executar_consulta(
     sql: str,
-) -> tuple[list[str], list[list], int]:
+    *, detalhes: bool = False,
+):
     if _pool is None:
         configurar_pool()
 
     conn = _pool.getconn()
     inicio = time.perf_counter()
+    truncado = False
 
     try:
         conn.set_session(
@@ -148,8 +154,10 @@ def executar_consulta(
                 ]
 
                 linhas = cur.fetchmany(
-                    settings.max_rows
+                    settings.max_rows + 1
                 )
+                truncado = len(linhas) > settings.max_rows
+                linhas = linhas[:settings.max_rows]
 
         duracao = int(
             (time.perf_counter() - inicio)
@@ -166,8 +174,5 @@ def executar_consulta(
     else:
         _pool.putconn(conn)
 
-        return (
-            colunas,
-            linhas,
-            duracao,
-        )
+        resultado = (colunas, linhas, duracao)
+        return (*resultado, truncado) if detalhes else resultado

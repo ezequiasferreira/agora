@@ -216,6 +216,9 @@ PERGUNTA DO USUÁRIO:
                 ),
             }
 
+        if not isinstance(resultado, dict):
+            return {"status": "FORMAT_ERROR", "sql": None, "message": "A resposta da LLM não é um objeto JSON."}
+
         if (
             resultado.get("status")
             == "PROVIDER_ERROR"
@@ -245,7 +248,7 @@ PERGUNTA DO USUÁRIO:
 
         if (
             status == "QUERY"
-            and not resultado.get("sql")
+            and (not isinstance(resultado.get("sql"), str) or not resultado["sql"].strip())
         ):
             return {
                 "status": "FORMAT_ERROR",

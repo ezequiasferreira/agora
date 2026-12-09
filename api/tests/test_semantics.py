@@ -42,7 +42,7 @@ def test_preserva_resultado(status, limit, expected):
     p.obter_ultimo_uso.return_value = {"total_tokens": 10}
     t.processar_pergunta.return_value = {"status": "QUERY", "sql": "SELECT 1338 AS total", "message": limit}
     r.gerar_resposta.return_value = {"status": status, "message": "Resultado"}
-    with patch.object(service, "_obter_componentes", return_value=(p,t,r)), patch.object(service.db, "executar_consulta", return_value=(["total"],[(1338,)],1)):
+    with patch.object(service, "_obter_componentes", return_value=(p,t,r)), patch.object(service.db, "executar_consulta", return_value=(["total"],[(1338,)],1,False)):
         result = service.processar_pergunta("Quantos?")
     assert result["status"] == expected
     assert result["success"]
@@ -56,7 +56,7 @@ def test_sem_linhas_nao_duplica_tokens():
     p.obter_ultimo_uso.return_value = {"total_tokens": 10}
     t.processar_pergunta.return_value = {"status": "QUERY", "sql": "SELECT 1", "message": None}
     r.gerar_resposta.return_value = {"status": "NO_DATA", "message": "Sem linhas"}
-    with patch.object(service, "_obter_componentes", return_value=(p,t,r)), patch.object(service.db, "executar_consulta", return_value=(["total"],[],1)):
+    with patch.object(service, "_obter_componentes", return_value=(p,t,r)), patch.object(service.db, "executar_consulta", return_value=(["total"],[],1,False)):
         result = service.processar_pergunta("Teste")
     assert result["usage"]["total_tokens"] == 10
     assert result["status"] == "NO_DATA"

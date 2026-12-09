@@ -106,6 +106,8 @@ class Respondedor:
                 0,
             ),
             "query_limitation": resposta_api.get("query_limitation"),
+            "truncated": resposta_api.get("truncated", False),
+            "row_limit": resposta_api.get("row_limit"),
             "execution_time_ms": resposta_api.get(
                 "execution_time_ms",
             ),
@@ -352,6 +354,8 @@ R$ 11.122,04
     Não confunda registros, rubricas e pessoas. Nome não é identificador único.
     Não transforme NULL em zero. Para Gini, explicite população, período,
     cobertura e denominador quando disponíveis; não invente métricas.
+    Se truncated=true, informe que há registros adicionais não apresentados.
+    Não extrapole estatísticas das linhas parciais para a população completa.
 
 ============================================================
 PERGUNTA ORIGINAL

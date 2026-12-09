@@ -1,4 +1,5 @@
 import json
+from threading import local
 
 from google import genai
 from openai import (
@@ -17,7 +18,15 @@ from openai import (
 
 class LLMProvider:
     def __init__(self):
-        self.last_usage = None
+        self._usage_local = local()
+
+    @property
+    def last_usage(self):
+        return getattr(self._usage_local, 'value', None)
+
+    @last_usage.setter
+    def last_usage(self, value):
+        self._usage_local.value = value
 
     def gerar_sql(self, prompt: str) -> str:
         raise NotImplementedError(
@@ -109,15 +118,7 @@ class OpenAILLM(LLMProvider):
         )
 
         if usage is None:
-            self.last_usage = {
-                "model": self.model,
-                "input_tokens": 0,
-                "cached_input_tokens": 0,
-                "output_tokens": 0,
-                "reasoning_tokens": 0,
-                "total_tokens": 0,
-            }
-
+            self.last_usage = None
             return
 
         input_details = getattr(

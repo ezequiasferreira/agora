@@ -170,6 +170,7 @@ function aplicarEstadoResposta(status) {
 
     if (
         status === "ANSWER" ||
+        status === "PARTIAL_ANSWER" ||
         status === "NO_DATA"
     ) {
         responseCard.classList.add(
@@ -1440,9 +1441,14 @@ function exibirResposta(resultado) {
         resultado.status
     );
 
-    const mensagem =
-        resultado.answer ||
-        "O Ágora não retornou uma resposta.";
+    const mensagem = resultado.answer || "O Ágora não retornou uma resposta.";
+    const avisos = [resultado.query_limitation, resultado.answer_limitation]
+        .filter(aviso => typeof aviso === "string" && aviso.trim());
+    const mostrarAvisos = () => {
+        for (const aviso of avisos) {
+            answer.appendChild(criarTextoResposta("Limitação / observação da consulta: " + aviso));
+        }
+    };
 
     if (
         resultado.status ===
@@ -1481,24 +1487,27 @@ function exibirResposta(resultado) {
             mensagem
         );
 
+        mostrarAvisos();
         mostrar(answer);
 
         return;
     }
 
+    const tituloResposta = resultado.status === "PARTIAL_ANSWER" ? "Resposta parcial" : "Resposta";
     const estruturada = construirTabelaEstruturada(resultado, mensagem);
     // Preserve a resposta simples de uma única célula, sem tabela redundante.
     const tabela = estruturada && (estruturada.cabecalho.length > 1 ||
         estruturada.linhas.length > 1 || extrairTabelaMarkdown(mensagem))
         ? estruturada
-        : estruturada ? null : exibirConteudoResposta("Resposta", mensagem);
+        : estruturada ? null : exibirConteudoResposta(tituloResposta, mensagem);
     if (estruturada) {
-        if (tabela) exibirRespostaComTabela("Resposta", tabela);
-        else criarMensagemResposta("Resposta", mensagem + "\n\n" +
+        if (tabela) exibirRespostaComTabela(tituloResposta, tabela);
+        else criarMensagemResposta(tituloResposta, mensagem + "\n\n" +
             estruturada.cabecalho[0] + ": " + formatarCelulaEstruturada(
                 estruturada.linhas[0][0], estruturada.colunasNumericas.includes(0)));
     }
 
+    mostrarAvisos();
     mostrar(answer);
 
     if (tabela) {

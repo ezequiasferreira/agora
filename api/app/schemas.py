@@ -16,6 +16,8 @@ class QueryResponse(BaseModel):
     row_count: int
     execution_time_ms: int
     executed_sql: str
+    truncated: bool = False
+    row_limit: int | None = None
 
 
 class ErrorResponse(BaseModel):
@@ -57,6 +59,8 @@ class LLMUsage(BaseModel):
     total_tokens: int = 0
     steps: dict[str, LLMUsageStep] | None = None
     cost: LLMCost | None = None
+    cost_status: str = "UNAVAILABLE"
+    usage_complete: bool = False
 
 
 class VisualizationData(BaseModel):
@@ -109,3 +113,5 @@ class AskResponse(BaseModel):
     visualization: VisualizationData | None = None
     query_limitation: str | None = None
     answer_limitation: str | None = None
+    truncated: bool = False
+    row_limit: int | None = None

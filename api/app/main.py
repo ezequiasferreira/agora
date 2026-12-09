@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import db
+from app.config import settings
 from app.ask_service import processar_pergunta
 from app.query_validator import (
     QueryValidationError,
@@ -20,6 +21,7 @@ from app.schemas import (
     ErrorResponse,
     QueryRequest,
     QueryResponse,
+    preparar_visualizacao,
 )
 
 
@@ -52,7 +54,7 @@ app = FastAPI(
         "API segura de consultas e perguntas "
         "em linguagem natural sobre os dados do Ágora."
     ),
-    version="0.3.0",
+    version="0.3.1",
     lifespan=lifespan,
 )
 
@@ -110,7 +112,7 @@ def _classificar_erro_banco(
     if (
         "canceling statement due to "
         "statement timeout"
-    ) in texto:
+    ) in texto or getattr(exc, "pgcode", None) == "57014":
         return ErrorResponse(
             error_type="QUERY_TIMEOUT",
             message=(
@@ -134,7 +136,7 @@ def _classificar_erro_banco(
     return ErrorResponse(
         error_type="DB_QUERY_ERROR",
         message=(
-            f"Erro ao executar a consulta: {exc}"
+            "Não foi possível executar a consulta nos dados."
         ),
     )
 
@@ -169,11 +171,14 @@ def executar_query(
         )
 
     try:
-        colunas, linhas, duracao = (
+        colunas, linhas, duracao, truncado = (
             db.executar_consulta(
-                sql_limpo
+                sql_limpo, detalhes=True
             )
         )
+
+    except psycopg2.pool.PoolError:
+        return JSONResponse(status_code=503, content=jsonable_encoder(ErrorResponse(error_type="DB_BUSY", message="Banco temporariamente ocupado.")))
 
     except psycopg2.Error as erro:
         resposta_erro = (
@@ -217,7 +222,7 @@ def executar_query(
             content=jsonable_encoder(
                 ErrorResponse(
                     error_type="INTERNAL_ERROR",
-                    message=str(erro),
+                    message="Ocorreu um erro interno ao executar a consulta.",
                 )
             ),
         )
@@ -229,6 +234,8 @@ def executar_query(
         row_count=len(linhas),
         execution_time_ms=duracao,
         executed_sql=sql_limpo,
+        truncated=truncado,
+        row_limit=settings.max_rows,
     )
 
 
@@ -298,9 +305,11 @@ def perguntar(
         )
 
         return JSONResponse(
-            status_code=(
-                status.HTTP_400_BAD_REQUEST
-            ),
+            status_code={
+                "QUERY_TIMEOUT": 504, "PROVIDER_ERROR": 502, "FORMAT_ERROR": 502,
+                "DB_QUERY_ERROR": 500, "INTERNAL_ERROR": 500, "DB_BUSY": 503,
+                "SQL_VALIDATION_ERROR": 400, "MULTIPLE_STATEMENTS_ERROR": 400,
+            }.get(resposta.status, 500),
             content=jsonable_encoder(
                 resposta
             ),
@@ -333,6 +342,13 @@ def perguntar(
         usage=resultado.get(
             "usage"
         ),
+        visualization=preparar_visualizacao(
+            resultado.get("columns"), resultado.get("rows")
+        ) if resultado.get("status") in {"ANSWER", "PARTIAL_ANSWER"} else None,
+        query_limitation=resultado.get("query_limitation"),
+        answer_limitation=resultado.get("answer_limitation"),
+        truncated=resultado.get("truncated", False),
+        row_limit=resultado.get("row_limit"),
     )
 
 

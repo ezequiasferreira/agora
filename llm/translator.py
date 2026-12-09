@@ -1,5 +1,6 @@
 import json
 import os
+import re
 
 try:
     from .providers import LLMProvider
@@ -12,6 +13,7 @@ class TradutorNL2SQL:
         self,
         llm_provider: LLMProvider,
         nome_catalogo="data_catalog.json",
+        semantic_profile=None,
     ):
         self.llm = llm_provider
 
@@ -26,10 +28,12 @@ class TradutorNL2SQL:
         )
 
         # Perfil semântico ativo
-        self.semantic_profile = os.getenv(
-            "SEMANTIC_PROFILE",
-            "",
+        self.semantic_profile = (
+            os.getenv("SEMANTIC_PROFILE", "") if semantic_profile is None
+            else semantic_profile
         ).strip()
+        if self.semantic_profile and not re.fullmatch(r"[A-Za-z0-9_-]+", self.semantic_profile):
+            raise ValueError("Perfil semântico inválido.")
 
         # Carrega catálogo, glossário e prompt uma única vez
         self.catalogo_str = self._carregar_catalogo(
@@ -216,6 +220,9 @@ PERGUNTA DO USUÁRIO:
                 ),
             }
 
+        if not isinstance(resultado, dict):
+            return {"status": "FORMAT_ERROR", "sql": None, "message": "A resposta da LLM não é um objeto JSON."}
+
         if (
             resultado.get("status")
             == "PROVIDER_ERROR"
@@ -245,7 +252,7 @@ PERGUNTA DO USUÁRIO:
 
         if (
             status == "QUERY"
-            and not resultado.get("sql")
+            and (not isinstance(resultado.get("sql"), str) or not resultado["sql"].strip())
         ):
             return {
                 "status": "FORMAT_ERROR",

@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     query_timeout_ms: int = 3000
     max_rows: int = 1000
     pool_max: int = 5
+    semantic_profile: str = "tjrr"
 
     model_config = SettingsConfigDict(
         env_file=".env",

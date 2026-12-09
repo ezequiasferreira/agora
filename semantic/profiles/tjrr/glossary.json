@@ -381,6 +381,56 @@
           "column": "grau_jurisdicao"
         }
       ]
+    },
+    {
+      "id": "registros_remuneracao",
+      "business_name": "Registros de remuneração",
+      "description": "Linhas remuneratórias por competência. Não equivalem a pessoas nem a lançamentos de rubricas.",
+      "synonyms": [
+        "quantidade de registros de remuneração",
+        "contagem de registros remuneratórios"
+      ],
+      "targets": [
+        {
+          "type": "table",
+          "table": "remuneracoes",
+          "use_when": "Contagem de registros; COUNT(*) com ano e mes. Não contar rubricas."
+        }
+      ]
+    },
+    {
+      "id": "lancamentos_rubricas",
+      "business_name": "Lançamentos de rubricas da folha",
+      "description": "Ocorrências individuais de rubricas, não registros mensais de remuneração nem tipos distintos de rubrica.",
+      "targets": [
+        {
+          "type": "table",
+          "table": "fato_remuneracao_rubrica",
+          "use_when": "COUNT(*) com filtro referencia na competência. Para comparar com remunerações, agregue separadamente, sem JOIN multiplicador."
+        }
+      ]
+    },
+    {
+      "id": "chefia_imediata",
+      "business_name": "Chefia imediata",
+      "description": "Não há coluna explícita de chefia imediata no catálogo atual. Cargo em comissão, função de confiança ou nome de unidade não comprovam chefia. Quando complementar, declare indisponibilidade e retorne NULL com alias chefia_imediata; quando essencial, não invente relacionamento."
+    },
+    {
+      "id": "gini_rendimento",
+      "business_name": "Índice de Gini do rendimento líquido",
+      "description": "Definir população, período e medida antes do cálculo. Para acumulado semestral, agregar rendimento líquido por unidade e pessoa antes de ordenar; nome é proxy de identidade se não houver chave comprovada. Reportar quantidade de grupos e quantidade com cobertura integral. Não tratar cobertura parcial como zero de meses faltantes nem interpretar automaticamente como desigualdade mensal.",
+      "targets": [
+        {
+          "type": "view",
+          "table": "vw_remuneracoes_semanticas",
+          "use_when": "Estatísticas remuneratórias por unidade; verificar valores negativos e soma positiva antes de interpretar Gini convencional."
+        }
+      ],
+      "analysis_guidance": {
+        "formula": "2*SUM(i*x_i)/(n*SUM(x_i))-(n+1)/n, ordenação crescente; proteger denominador zero. Não omitir unidades inválidas silenciosamente.",
+        "indenizacoes": "Percentual da folha em indenizações = 100*SUM(indenizacoes)/NULLIF(SUM(total_creditos),0), declarar denominador.",
+        "coverage": "Informar n de grupos nome/unidade e n com todas as competências; não escolher limite mínimo arbitrário."
+      }
     }
   ]
 }

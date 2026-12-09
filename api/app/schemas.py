@@ -107,3 +107,5 @@ class AskResponse(BaseModel):
     execution_time_ms: int | None = None
     usage: LLMUsage | None = None
     visualization: VisualizationData | None = None
+    query_limitation: str | None = None
+    answer_limitation: str | None = None

@@ -105,6 +105,7 @@ class Respondedor:
                 "row_count",
                 0,
             ),
+            "query_limitation": resposta_api.get("query_limitation"),
             "execution_time_ms": resposta_api.get(
                 "execution_time_ms",
             ),
@@ -216,7 +217,7 @@ class Respondedor:
 
         if len(nomes) == 1:
             contexto_nome = f"""
-A consulta retornou exatamente uma pessoa distinta.
+A consulta retornou exatamente um nome distinto; isso não comprova identidade individual.
 
 NOME COMPLETO RETORNADO PELA BASE:
 {nomes[0]}
@@ -233,7 +234,7 @@ Não utilize apenas o fragmento de nome escrito pelo usuário.
             )
 
             contexto_nome = f"""
-A consulta retornou várias pessoas distintas:
+A consulta retornou vários nomes distintos (não necessariamente identificadores únicos):
 
 {nomes_formatados}
 
@@ -274,10 +275,10 @@ REGRAS OBRIGATÓRIAS
 5. Nunca prefira o fragmento digitado pelo usuário
    ao nome completo existente no resultado.
 
-6. Se houver exatamente uma pessoa distinta,
+6. Se houver exatamente um nome distinto,
    identifique-a explicitamente pelo nome completo.
 
-7. Se houver várias pessoas distintas,
+7. Se houver vários nomes distintos,
    não atribua os dados a uma única pessoa.
 
 8. Preserve os filtros da pergunta:
@@ -302,8 +303,7 @@ R$ 11.122,04
 10. Se houver um único resultado simples,
     responda de forma direta.
 
-11. Se houver vários registros e uma tabela facilitar
-    a compreensão, utilize tabela Markdown.
+11. Explique os resultados de forma concisa. Não reproduza tabelas Markdown: a interface apresenta os dados SQL diretamente.
 
 12. Não mencione:
     - SQL;
@@ -347,6 +347,11 @@ R$ 11.122,04
 19. Não use expressões como "informação não disponível"
     ou "nenhum resultado encontrado" quando a consulta tiver
     retornado uma linha válida contendo valores iguais a zero.
+
+20. Preserve expressamente as limitações da consulta fornecidas nos dados.
+    Não confunda registros, rubricas e pessoas. Nome não é identificador único.
+    Não transforme NULL em zero. Para Gini, explicite população, período,
+    cobertura e denominador quando disponíveis; não invente métricas.
 
 ============================================================
 PERGUNTA ORIGINAL
@@ -480,7 +485,7 @@ Use NO_DATA somente se nenhuma linha tiver sido retornada:
             texto_resposta
         )
 
-        if resultado is None:
+        if not isinstance(resultado, dict):
             return {
                 "status": "FORMAT_ERROR",
                 "message": (

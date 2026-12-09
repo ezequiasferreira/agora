@@ -336,7 +336,9 @@ def perguntar(
         ),
         visualization=preparar_visualizacao(
             resultado.get("columns"), resultado.get("rows")
-        ) if resultado.get("status") == "ANSWER" else None,
+        ) if resultado.get("status") in {"ANSWER", "PARTIAL_ANSWER"} else None,
+        query_limitation=resultado.get("query_limitation"),
+        answer_limitation=resultado.get("answer_limitation"),
     )
 
 

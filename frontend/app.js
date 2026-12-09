@@ -115,60 +115,37 @@ function normalizarTexto(valor) {
 
 
 function converterNumeroTexto(valor) {
-    if (
-        valor === null ||
-        valor === undefined
-    ) {
+    // Valores estruturados já são números: não reinterpretar sua notação.
+    if (typeof valor === "number") {
+        return Number.isFinite(valor) ? valor : null;
+    }
+
+    if (typeof valor !== "string") {
         return null;
     }
 
-    let texto = String(valor)
-        .trim()
-        .replace(/\s/g, "")
-        .replace(/^R\$/i, "")
-        .replace(/^US\$/i, "")
-        .replace(/%$/, "");
+    // O texto da interface segue pt-BR. Preservar o sinal e rejeitar
+    // conteúdo não numérico, em vez de remover letras arbitrariamente.
+    let texto = valor.trim()
+        .replace(/^([+-]?)\s*(?:US\$|R\$)\s*/i, "$1")
+        .replace(/\s*%$/, "")
+        .trim();
 
-    if (!texto) {
-        return null;
-    }
+    const inteiroAgrupado = /^[+-]?[1-9]\d{0,2}(?:\.\d{3})+$/;
+    const decimalBrasileiro = /^[+-]?(?:\d+|[1-9]\d{0,2}(?:\.\d{3})+),\d+$/;
+    const inteiroOuDecimalPonto = /^[+-]?\d+(?:\.\d+)?$/;
 
-    const possuiVirgula =
-        texto.includes(",");
-
-    const possuiPonto =
-        texto.includes(".");
-
-    if (
-        possuiVirgula &&
-        possuiPonto
-    ) {
-        texto = texto
-            .replace(/\./g, "")
-            .replace(",", ".");
-    } else if (possuiVirgula) {
-        texto = texto.replace(
-            ",",
-            "."
-        );
-    }
-
-    texto = texto.replace(
-        /[^0-9.+-]/g,
-        ""
-    );
-
-    if (!texto) {
+    if (inteiroAgrupado.test(texto)) {
+        // Ex.: "1.379" -> 1379 (separador de milhar em pt-BR).
+        texto = texto.replace(/\./g, "");
+    } else if (decimalBrasileiro.test(texto)) {
+        texto = texto.replace(/\./g, "").replace(",", ".");
+    } else if (!inteiroOuDecimalPonto.test(texto)) {
         return null;
     }
 
     const numero = Number(texto);
-
-    if (Number.isNaN(numero)) {
-        return null;
-    }
-
-    return numero;
+    return Number.isFinite(numero) ? numero : null;
 }
 
 

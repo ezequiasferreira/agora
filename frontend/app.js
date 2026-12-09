@@ -439,6 +439,63 @@ function extrairTabelaMarkdown(texto) {
 }
 
 
+function construirTabelaEstruturada(resultado, mensagem) {
+    const dados = resultado.visualization;
+    if (!dados || !Array.isArray(dados.columns) || !dados.columns.length ||
+        !Array.isArray(dados.rows) || !dados.rows.length ||
+        !Array.isArray(dados.numeric_columns) ||
+        !dados.rows.every(linha => Array.isArray(linha) &&
+            linha.length === dados.columns.length)) {
+        return null;
+    }
+    const narrativa = extrairTabelaMarkdown(mensagem);
+    const indices = dados.numeric_columns.filter(indice =>
+        Number.isInteger(indice) && indice >= 0 && indice < dados.columns.length);
+    return {
+        cabecalho: dados.columns.map(titulo =>
+            String(titulo).replace(/_/g, " ")),
+        linhas: dados.rows,
+        colunasNumericas: indices,
+        estruturada: true,
+        textoAntes: narrativa ? narrativa.textoAntes : mensagem,
+        textoDepois: narrativa ? narrativa.textoDepois : "",
+    };
+}
+
+
+function numeroParaGrafico(tabela, linha, indice) {
+    const valor = linha[indice];
+    if (!tabela.estruturada) {
+        return converterNumeroTexto(valor);
+    }
+    if (!tabela.colunasNumericas.includes(indice) || valor === null) {
+        return null;
+    }
+    if (typeof valor !== "number" &&
+        !(typeof valor === "string" && /^[+-]?\d+(?:\.\d+)?$/.test(valor))) {
+        return null;
+    }
+    const numero = Number(valor);
+    if (!Number.isFinite(numero) ||
+        (Number.isInteger(numero) && !Number.isSafeInteger(numero))) {
+        return null;
+    }
+    return numero;
+}
+
+
+function formatarCelulaEstruturada(valor, numerica) {
+    if (valor === null || valor === undefined) return "Não informado";
+    if (!numerica) return String(valor);
+    // Formatar a representação decimal sem converter para ponto flutuante.
+    const partes = String(valor).match(/^([+-]?)(\d+)(?:\.(\d+))?$/);
+    if (!partes) return String(valor);
+    const [, sinal, inteiro, decimal] = partes;
+    return sinal + inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, ".") +
+        (decimal === undefined ? "" : "," + decimal);
+}
+
+
 function valorPareceNumerico(valor) {
     return (
         converterNumeroTexto(
@@ -450,7 +507,8 @@ function valorPareceNumerico(valor) {
 
 function criarTabelaVisual(
     cabecalho,
-    linhas
+    linhas,
+    colunasNumericas = null
 ) {
     const container =
         document.createElement(
@@ -488,8 +546,9 @@ function criarTabelaVisual(
             th.textContent =
                 titulo;
 
-            const colunaNumerica =
-                linhas.length > 0 &&
+            const colunaNumerica = colunasNumericas !== null
+                ? colunasNumericas.includes(indice)
+                : linhas.length > 0 &&
                 linhas.every(
                     (linha) =>
                         valorPareceNumerico(
@@ -538,11 +597,13 @@ function criarTabelaVisual(
                             "td"
                         );
 
-                    td.textContent =
-                        valor;
+                    td.textContent = colunasNumericas !== null
+                        ? formatarCelulaEstruturada(valor, colunasNumericas.includes(indice))
+                        : valor;
 
-                    const colunaNumerica =
-                        linhas.every(
+                    const colunaNumerica = colunasNumericas !== null
+                        ? colunasNumericas.includes(indice)
+                        : linhas.every(
                             (linhaTeste) =>
                                 valorPareceNumerico(
                                     linhaTeste[
@@ -640,7 +701,8 @@ function exibirRespostaComTabela(
     blocoTabela.appendChild(
         criarTabelaVisual(
             tabela.cabecalho,
-            tabela.linhas
+            tabela.linhas,
+            tabela.estruturada ? tabela.colunasNumericas : null
         )
     );
 
@@ -760,11 +822,7 @@ function obterIndicesColunasNumericas(
             const valores =
                 tabela.linhas.map(
                     (linha) =>
-                        converterNumeroTexto(
-                            linha[
-                                indice
-                            ]
-                        )
+                        numeroParaGrafico(tabela, linha, indice)
                 );
 
             const validos =
@@ -774,8 +832,10 @@ function obterIndicesColunasNumericas(
                 );
 
             if (
-                validos.length ===
-                tabela.linhas.length
+                validos.length > 0 && (tabela.estruturada
+                ? tabela.linhas.every(linha => linha[indice] === null ||
+                    numeroParaGrafico(tabela, linha, indice) !== null)
+                : validos.length === tabela.linhas.length)
             ) {
                 indices.push(
                     indice
@@ -791,10 +851,8 @@ function obterIndicesColunasNumericas(
 function tituloPareceMonetario(
     titulo
 ) {
-    const texto =
-        normalizarTexto(
-            titulo
-        );
+    const texto = normalizarTexto(titulo);
+    if (/\b(quantidade|contagem|count|numero|gini|percentual|percentagem|taxa|indice)\b/.test(texto)) return false;
 
     const termos = [
         "remuneracao",
@@ -932,11 +990,7 @@ function criarDatasetsGrafico(
                     data:
                         tabela.linhas.map(
                             (linha) =>
-                                converterNumeroTexto(
-                                    linha[
-                                        indice
-                                    ]
-                                )
+                                numeroParaGrafico(tabela, linha, indice)
                         ),
                     borderColor:
                         cor.borda,
@@ -1432,11 +1486,18 @@ function exibirResposta(resultado) {
         return;
     }
 
-    const tabela =
-        exibirConteudoResposta(
-            "Resposta",
-            mensagem
-        );
+    const estruturada = construirTabelaEstruturada(resultado, mensagem);
+    // Preserve a resposta simples de uma única célula, sem tabela redundante.
+    const tabela = estruturada && (estruturada.cabecalho.length > 1 ||
+        estruturada.linhas.length > 1 || extrairTabelaMarkdown(mensagem))
+        ? estruturada
+        : estruturada ? null : exibirConteudoResposta("Resposta", mensagem);
+    if (estruturada) {
+        if (tabela) exibirRespostaComTabela("Resposta", tabela);
+        else criarMensagemResposta("Resposta", mensagem + "\n\n" +
+            estruturada.cabecalho[0] + ": " + formatarCelulaEstruturada(
+                estruturada.linhas[0][0], estruturada.colunasNumericas.includes(0)));
+    }
 
     mostrar(answer);
 

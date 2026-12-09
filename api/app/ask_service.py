@@ -1,5 +1,7 @@
 import os
 import sys
+import math
+from threading import Lock
 
 import psycopg2
 from dotenv import load_dotenv
@@ -91,26 +93,17 @@ GEMINI_MODEL = os.getenv(
 # CONFIGURAÇÃO DE CUSTOS
 # ============================================================
 
-OPENAI_INPUT_COST_PER_1M = float(
-    os.getenv(
-        "OPENAI_INPUT_COST_PER_1M",
-        "0",
-    )
-)
+def _tarifa(nome):
+    try:
+        valor = float(os.environ[nome])
+        return valor if math.isfinite(valor) and valor >= 0 else None
+    except (KeyError, ValueError):
+        return None
 
-OPENAI_CACHED_INPUT_COST_PER_1M = float(
-    os.getenv(
-        "OPENAI_CACHED_INPUT_COST_PER_1M",
-        "0",
-    )
-)
 
-OPENAI_OUTPUT_COST_PER_1M = float(
-    os.getenv(
-        "OPENAI_OUTPUT_COST_PER_1M",
-        "0",
-    )
-)
+OPENAI_INPUT_COST_PER_1M = _tarifa("OPENAI_INPUT_COST_PER_1M")
+OPENAI_CACHED_INPUT_COST_PER_1M = _tarifa("OPENAI_CACHED_INPUT_COST_PER_1M")
+OPENAI_OUTPUT_COST_PER_1M = _tarifa("OPENAI_OUTPUT_COST_PER_1M")
 
 
 # ============================================================
@@ -120,6 +113,7 @@ OPENAI_OUTPUT_COST_PER_1M = float(
 _provedor = None
 _tradutor = None
 _respondedor = None
+_componentes_lock = Lock()
 
 
 def _criar_provedor():
@@ -158,19 +152,20 @@ def _obter_componentes():
     global _tradutor
     global _respondedor
 
-    if _provedor is None:
-        _provedor = _criar_provedor()
-
-    if _tradutor is None:
-        _tradutor = TradutorNL2SQL(
-            llm_provider=_provedor,
-            semantic_profile=settings.semantic_profile,
-        )
-
-    if _respondedor is None:
-        _respondedor = Respondedor(
-            llm_provider=_provedor
-        )
+    with _componentes_lock:
+        if _provedor is None:
+            _provedor = _criar_provedor()
+    
+        if _tradutor is None:
+            _tradutor = TradutorNL2SQL(
+                llm_provider=_provedor,
+                semantic_profile=settings.semantic_profile,
+            )
+    
+        if _respondedor is None:
+            _respondedor = Respondedor(
+                llm_provider=_provedor
+            )
 
     return (
         _provedor,
@@ -304,7 +299,8 @@ def _calcular_custo_openai(
 def _calcular_custo(
     uso: dict,
 ) -> dict | None:
-    if LLM_PROVIDER == "openai":
+    tarifas = (OPENAI_INPUT_COST_PER_1M, OPENAI_CACHED_INPUT_COST_PER_1M, OPENAI_OUTPUT_COST_PER_1M)
+    if LLM_PROVIDER == "openai" and uso.get("usage_complete") and all(t is not None for t in tarifas) and any(t > 0 for t in tarifas):
         return _calcular_custo_openai(
             uso
         )
@@ -315,7 +311,9 @@ def _calcular_custo(
 def _somar_usos(
     uso_sql: dict | None,
     uso_resposta: dict | None,
+    *, resposta_executada: bool = False,
 ) -> dict:
+    completo = bool(uso_sql) and (not resposta_executada or bool(uso_resposta))
     uso_sql = _normalizar_uso(
         uso_sql
     )
@@ -357,10 +355,12 @@ def _somar_usos(
         },
     }
 
+    uso_total["usage_complete"] = completo
     uso_total["cost"] = _calcular_custo(
         uso_total
     )
 
+    uso_total['cost_status'] = 'ESTIMATED' if uso_total['cost'] is not None else 'UNAVAILABLE'
     return uso_total
 
 
@@ -507,11 +507,14 @@ def processar_pergunta(
     # --------------------------------------------------------
 
     try:
-        colunas, linhas, duracao = (
+        colunas, linhas, duracao, truncado = (
             db.executar_consulta(
-                sql_validado
+                sql_validado, detalhes=True
             )
         )
+
+    except psycopg2.pool.PoolError:
+        return {"success": False, "status": "DB_BUSY", "answer": "Banco temporariamente ocupado.", "usage": _somar_usos(uso_sql, None)}
 
     except psycopg2.Error as erro:
         texto_erro = str(erro)
@@ -519,7 +522,7 @@ def processar_pergunta(
         if (
             "canceling statement due to "
             "statement timeout"
-        ) in texto_erro:
+        ) in texto_erro or getattr(erro, "pgcode", None) == "57014":
             return {
                 "success": False,
                 "status": "QUERY_TIMEOUT",
@@ -577,6 +580,8 @@ def processar_pergunta(
         "columns": colunas,
         "rows": linhas,
         "row_count": len(linhas),
+        "truncated": truncado,
+        "row_limit": settings.max_rows,
         "execution_time_ms": duracao,
         "executed_sql": sql_validado,
     }
@@ -597,6 +602,7 @@ def processar_pergunta(
     uso_total = _somar_usos(
         uso_sql,
         uso_resposta,
+        resposta_executada=bool(linhas),
     )
 
     status_final = resposta_final.get(
@@ -621,6 +627,8 @@ def processar_pergunta(
             "columns": colunas,
             "rows": linhas,
             "row_count": len(linhas),
+            "truncated": truncado,
+            "row_limit": settings.max_rows,
             "execution_time_ms": duracao,
             "usage": uso_total,
         }
@@ -631,13 +639,15 @@ def processar_pergunta(
 
     return {
         "success": True,
-        "status": "PARTIAL_ANSWER" if aviso_consulta and status_final == "ANSWER" else status_final,
+        "status": "PARTIAL_ANSWER" if (aviso_consulta or truncado) and status_final == "ANSWER" else status_final,
         "answer": mensagem_final,
         "query_limitation": aviso_consulta,
         "generated_sql": sql_validado,
         "columns": colunas,
         "rows": linhas,
         "row_count": len(linhas),
+        "truncated": truncado,
+        "row_limit": settings.max_rows,
         "execution_time_ms": duracao,
         "usage": uso_total,
     }

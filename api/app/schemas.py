@@ -1,4 +1,6 @@
 from typing import Any
+from decimal import Decimal
+import math
 
 from pydantic import BaseModel, Field
 
@@ -57,6 +59,43 @@ class LLMUsage(BaseModel):
     cost: LLMCost | None = None
 
 
+class VisualizationData(BaseModel):
+    """Dados de apresentação derivados exclusivamente do resultado SQL."""
+    columns: list[str]
+    rows: list[list[Any]]
+    numeric_columns: list[int]
+
+
+def preparar_visualizacao(columns, rows) -> VisualizationData | None:
+    if not columns or rows is None or any(len(row) != len(columns) for row in rows):
+        return None
+
+    def is_numeric(value):
+        return isinstance(value, (int, float, Decimal)) and not isinstance(value, bool)
+
+    def encode(value):
+        # Decimal e inteiros grandes não devem perder precisão no JSON/JS.
+        if isinstance(value, Decimal):
+            return format(value, "f") if value.is_finite() else None
+        if isinstance(value, float):
+            return value if math.isfinite(value) else None
+        if isinstance(value, int) and not isinstance(value, bool) and abs(value) > 2**53 - 1:
+            return str(value)
+        return value
+
+    numeric_columns = []
+    for index in range(len(columns)):
+        values = [row[index] for row in rows if row[index] is not None]
+        if values and all(is_numeric(value) for value in values):
+            numeric_columns.append(index)
+
+    return VisualizationData(
+        columns=list(columns),
+        rows=[[encode(value) for value in row] for row in rows],
+        numeric_columns=numeric_columns,
+    )
+
+
 class AskResponse(BaseModel):
     success: bool
     status: str
@@ -67,3 +106,4 @@ class AskResponse(BaseModel):
     row_count: int | None = None
     execution_time_ms: int | None = None
     usage: LLMUsage | None = None
+    visualization: VisualizationData | None = None

@@ -1323,7 +1323,7 @@ function preencherUso(resultado) {
         );
 
     if (
-        usage.cost &&
+        usage.cost_status !== "UNAVAILABLE" && usage.cost &&
         usage.cost.total_cost_usd !== null &&
         usage.cost.total_cost_usd !== undefined
     ) {
@@ -1332,8 +1332,10 @@ function preencherUso(resultado) {
                 usage.cost.total_cost_usd
             );
     } else {
-        technicalCost.textContent =
-            "—";
+        technicalCost.textContent = "Não estimado";
+    }
+    if (usage.usage_complete === false) {
+        technicalTotalTokens.textContent += " (medição incompleta)";
     }
 
     const steps =
@@ -1444,6 +1446,9 @@ function exibirResposta(resultado) {
     const mensagem = resultado.answer || "O Ágora não retornou uma resposta.";
     const avisos = [resultado.query_limitation, resultado.answer_limitation]
         .filter(aviso => typeof aviso === "string" && aviso.trim());
+    if (resultado.truncated === true) {
+        avisos.push(`Resultado truncado: ${formatarNumero(resultado.row_count)} registros apresentados (limite ${formatarNumero(resultado.row_limit)}). Há registros adicionais no resultado SQL.`);
+    }
     const mostrarAvisos = () => {
         for (const aviso of avisos) {
             answer.appendChild(criarTextoResposta("Limitação / observação da consulta: " + aviso));

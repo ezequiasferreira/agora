@@ -20,6 +20,7 @@ from app.schemas import (
     ErrorResponse,
     QueryRequest,
     QueryResponse,
+    preparar_visualizacao,
 )
 
 
@@ -333,6 +334,9 @@ def perguntar(
         usage=resultado.get(
             "usage"
         ),
+        visualization=preparar_visualizacao(
+            resultado.get("columns"), resultado.get("rows")
+        ) if resultado.get("status") == "ANSWER" else None,
     )
 
 

@@ -1,11 +1,13 @@
 # Parecer — verificação funcional e revisão do manuscrito v2 (ART-04)
 
-**Autor:** Gustavo Inácio de Souza (UERR) · **Data:** 26/11/2026 · **Issue:** #15
+**Autor:** Gustavo Inácio de Souza (UERR) · **Data:** 26/11/2026; seções 1, 4, 5 e 6 atualizadas em 11/12/2026 com a verificação da coordenação de 05/12/2026 · **Issue:** #15
 **Materiais:** `matriz_testes_ART-04.md`, `revisao_artigo_achados.md`, `evidencias/`
 
 ## 1. Escopo
 
-A verificação foi feita na aplicação publicada (https://agora.grupolealferreira.com.br/, API versão 0.3.0), em 24 e 25/11/2026, com o navegador Brave no Windows 11. Ela cobriu a interface (9 itens), as duas consultas da seção 6 do manuscrito, seis consultas adicionais, perguntas ambíguas, fora do domínio e de período sem dados, e quatro registros exploratórios. Em 26/11/2026 foram feitas a revisão do código (commit ca99ed5) e a revisão do manuscrito: formatação, referências, coerência com o código e com os testes, limitações e a leitura dos dois trabalhos citados. Todos os resultados são execuções isoladas, registradas uma a uma, e não constituem avaliação estatística.
+A verificação foi feita na aplicação publicada (https://agora.grupolealferreira.com.br/, API versão 0.3.0), em 24 e 25/11/2026 (mais uma nova execução do gráfico em 27/11/2026, print P6), com o navegador Brave no Windows 11. Ela cobriu a interface (9 itens), as duas consultas da seção 6 do manuscrito, seis consultas adicionais, perguntas ambíguas, fora do domínio e de período sem dados, e quatro registros exploratórios. Em 26/11/2026 foram feitas a revisão do código (commit ca99ed5) e a revisão do manuscrito: formatação, referências, coerência com o código e com os testes, limitações e a leitura dos dois trabalhos citados. Todos os resultados são execuções isoladas, registradas uma a uma, e não constituem avaliação estatística.
+
+Em 05/12/2026 a coordenação verificou, em modo somente leitura, o commit instalado no servidor (issue #15 e PR #18; VTF-01): `main`, HEAD `ca99ed5`, `git status` limpo. A distinção entre essa verificação e as datas dos testes está na seção 4. Em 09/12/2026 a produção passou à versão 0.3.1 (VTF-05); este parecer e os testes que ele resume referem-se à versão 0.3.0.
 
 ## 2. Resultados da verificação funcional
 
@@ -34,8 +36,8 @@ Foram registrados 43 achados (`revisao_artigo_achados.md`), descritivos e acompa
 - O SQL da execução com resultado 9.484 não foi capturado. A execução se sustenta no print, que mostra a pergunta no campo, e na redação da resposta, que repete os termos da pergunta ("Em janeiro de 2025, existem 9.484 registros de remuneração"). Quando a pergunta trata de rubricas, a resposta usa "lançamentos de rubricas da folha" (EV-12).
 - Em várias execuções, o texto da pergunta não aparece na cópia, porque o campo é limpo após o envio. A origem de cada pergunta está indicada em `paineis_texto_bruto.md`.
 - Não houve acesso direto ao banco. Os valores foram conferidos entre execuções e contra o manuscrito, não contra os dados originais.
-- A identidade entre o código implantado e o commit ca99ed5 não foi verificada; só a versão declarada (0.3.0) coincide.
-- O validador foi executado sobre o código, em ambiente isolado. As permissões do usuário do banco em produção não foram verificadas.
+- Identidade entre o código implantado e o commit ca99ed5: confirmada pela coordenação para 05/12/2026 (checkout da VPS na `main`, HEAD `ca99ed5`, `git status` limpo; issue #15, PR #18, VTF-01). Não está comprovada para 24–27/11, datas dos testes: nessas datas só a versão declarada (0.3.0) coincidia. Também não estão comprovados o histórico de implantações e a configuração do proxy. A última ativação do `agora.service` foi em 04/12/2026, depois dos testes.
+- O validador foi executado sobre o código, em ambiente isolado. Esta verificação não examinou as permissões do usuário do banco. A coordenação o fez depois (VTF-03, dezembro): na conexão testada (obtida por `build_dsn()` em processo separado; equivalência com a conexão efetiva do serviço não demonstrada), a conta tinha privilégios excessivos (superusuário e SELECT, INSERT, UPDATE e DELETE em `agora.remuneracoes`), sem evidência de exploração. A conta dedicada `agora_readonly` foi validada em homologação (VTF-04.1) e a implantação da 0.3.1 em produção, em 09/12/2026, incluiu a validação prévia e a configuração dessa conta (VTF-05). Esta verificação não conferiu a conexão efetiva em produção depois da implantação. Os testes e a revisão de código deste parecer não cobrem a 0.3.1.
 - As perguntas dos testes foram formuladas com apoio de ferramenta de IA, que também ajudou a organizar os registros. As execuções e as observações na aplicação foram feitas pelo autor.
 
 ## 5. Melhorias propostas
@@ -60,8 +62,10 @@ Foram registrados 43 achados (`revisao_artigo_achados.md`), descritivos e acompa
 5. **Gráfico:** gerar o gráfico a partir do resultado estruturado da consulta, e não do texto da resposta. Hoje, números com ponto de milhar e sem vírgula, como "1.338", são lidos como decimais (1,338), e o eixo passa a mostrar "1,4" (A42).
 6. **Custo:** configurar os preços por token no ambiente publicado, para que o custo estimado seja informativo.
 7. **Cache:** avaliar cache de consultas para perguntas repetidas. A variante exata não usa a LLM; a variante semântica, por embeddings, exige checar datas e números para evitar falsos positivos, como "janeiro" × "fevereiro".
-8. **Rastreabilidade:** exibir a versão ou o commit implantado no `/health` e permitir copiar a pergunta junto com o painel técnico.
+8. **Rastreabilidade:** exibir a versão ou o commit implantado no `/health` e permitir copiar a pergunta junto com o painel técnico. A verificação de 05/12/2026 do commit instalado exigiu acesso ao servidor.
 9. **Endpoint `/query`:** avaliar se ele precisa ficar público (tema da issue #14).
+
+Nota de 11/12/2026: segundo os registros da coordenação e o código da 0.3.1, essa versão implementa os itens 1 (campos `truncated` e `row_limit`; teste de truncamento em homologação, VTF-04.9) e 5 (campo `visualization` com os dados estruturados do resultado; VTF-04.3). A VTF-05 registra que, depois da implantação, não houve nova chamada real ao LLM nem verificação da interface gráfica em produção. Esta verificação não reavaliou esses itens.
 
 ### Para o processo de verificação
 1. Repetir cada consulta de referência várias vezes e registrar todas as execuções.
@@ -70,4 +74,4 @@ Foram registrados 43 achados (`revisao_artigo_achados.md`), descritivos e acompa
 
 ## 6. Conclusão
 
-O fluxo descrito no manuscrito foi reproduzido na aplicação publicada: as duas consultas da seção 6 retornaram os valores relatados, a interface apresentou os comportamentos descritos e o sistema recusou ou pediu esclarecimento nos casos previstos no contrato técnico. A verificação registrou também comportamentos não tratados no manuscrito, sobretudo a variação de resultados entre execuções da mesma pergunta e o efeito do limite de linhas nas respostas, que podem ser incorporados como limitações e trabalhos futuros. A revisão do texto aponta ajustes de formatação, de referências e de atualização em relação ao código, todos detalhados em `revisao_artigo_achados.md`.
+O fluxo descrito no manuscrito foi reproduzido na aplicação publicada (versão 0.3.0): as duas consultas da seção 6 retornaram os valores relatados, a interface apresentou os comportamentos descritos e o sistema recusou ou pediu esclarecimento nos casos previstos no contrato técnico. A verificação registrou também comportamentos não tratados no manuscrito, sobretudo a variação de resultados entre execuções da mesma pergunta e o efeito do limite de linhas nas respostas, que podem ser incorporados como limitações e trabalhos futuros. A revisão do texto aponta ajustes de formatação, de referências e de atualização em relação ao código, todos detalhados em `revisao_artigo_achados.md`.

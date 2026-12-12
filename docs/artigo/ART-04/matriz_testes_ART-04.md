@@ -2,11 +2,15 @@
 
 **Responsável:** Gustavo Inácio de Souza (UERR)
 **Ambiente:** navegador Brave, Windows 11 · aplicação https://agora.grupolealferreira.com.br/
-**Datas:** 24/11/2026 (exploração), 25/11/2026 (execução) e 26/11/2026 (revisão de código e um teste exploratório)
-**Versão:** a API publicada declara a versão 0.3.0 (`/openapi.json`, 26/11/2026). Código de referência: commit `ca99ed5` (20/08/2026), também 0.3.0, sem alterações de código até 24/11/2026. A versão declarada coincide, mas a identidade entre o código implantado e esse commit não foi verificada.
+**Datas:** 24/11/2026 (exploração), 25/11/2026 (execução), 26/11/2026 (revisão de código e um teste exploratório) e 27/11/2026 (nova execução do gráfico, print P6)
+**Versão:** três momentos distintos.
+(1) 12/11/2026: observações do manuscrito v2, sem informação de versão.
+(2) 24–27/11/2026 (testes desta matriz): a API publicada declarava a versão 0.3.0 (`/openapi.json`, 26/11/2026), a mesma do commit `ca99ed5` (20/08/2026), sem alterações de código até 24/11/2026. O commit instalado nessas datas não foi verificado.
+(3) 05/12/2026: verificação da coordenação, somente leitura, no servidor (issue #15 e PR #18): `/opt/agora` na branch `main`, HEAD `ca99ed5`, `git status` limpo; `agora.service` com última ativação em 04/12/2026, 06:44 UTC, depois dos testes. Isso confirma o commit instalado em 05/12/2026; não comprova o commit em execução em 24–27/11, o histórico de implantações, a configuração do proxy nem os privilégios do banco.
+Posterior: em 09/12/2026 a produção passou à versão 0.3.1 (commit `e46aa4f`, VTF-05). Os testes desta matriz referem-se à 0.3.0.
 **Manuscrito de referência:** `Artigo_Agora_Desenvolvimento_Software_v2.docx` (observações de 12/11/2026)
 **Formato:** segue `docs/artigo/modelo_evidencias.md`. Situação: aprovado | reprovado | inconclusivo | não executado.
-**Evidências:** `evidencias/paineis_texto_bruto.md` (texto de cada painel), prints P1–P5 e `evidencias/validador_sql_ca99ed5.txt`.
+**Evidências:** `evidencias/paineis_texto_bruto.md` (texto de cada painel), prints P1–P6 e `evidencias/validador_sql_ca99ed5.txt`.
 
 > Execuções isoladas, registradas uma a uma. Nenhum valor desta matriz é média ou taxa, e esta verificação não é avaliação estatística de acurácia.
 
@@ -57,6 +61,8 @@ Excluídos: D4, D6 e D7 (texto da pergunta não registrado). Observação do tes
 
 ## 4. Revisão de código (commit ca99ed5)
 
+O código revisado é o commit `ca99ed5`, que a coordenação confirmou instalado em 05/12/2026 (issue #15). Não se comprova que era o instalado em 24–27/11/2026. A produção passou à 0.3.1 em 09/12/2026; esta revisão não a cobre.
+
 | ID | Objetivo | Obtido | Fonte |
 |---|---|---|---|
 | RC-01 | Validador de SQL (manuscrito 4.2) | 13 instruções executadas: SELECT e CTE de leitura aceitos; DELETE, UPDATE, INSERT, DROP, TRUNCATE, SELECT INTO, CTE com DELETE e duas instruções bloqueados | `api/app/query_validator.py`; `evidencias/validador_sql_ca99ed5.txt` |
@@ -72,7 +78,7 @@ Excluídos: D4, D6 e D7 (texto da pergunta não registrado). Observação do tes
 ## 5. Fichas (modelo `docs/artigo/modelo_evidencias.md`)
 
 ### EV-01 — Contagem de janeiro/2025
-- **Responsável:** Gustavo Inácio de Souza · **Data e horário:** 25/11/2026, ~09h27 a ~10h15 · **Ambiente / versão / commit:** Brave, Windows 11; API 0.3.0; código de referência ca99ed5 · **Issue:** #15 · **Tipo:** teste funcional
+- **Responsável:** Gustavo Inácio de Souza · **Data e horário:** 25/11/2026, ~09h27 a ~10h15 · **Ambiente / versão / commit:** Brave, Windows 11; API 0.3.0; código de referência ca99ed5 (commit instalado não verificado em 24–25/11; confirmado pela coordenação em 05/12) · **Issue:** #15 · **Tipo:** teste funcional
 - **Objetivo:** reproduzir a seção 6.1 do manuscrito
 - **Pergunta:** "Quantos registros de remuneração existem em janeiro de 2025?" (atalho "Registros de remuneração em janeiro")
 - **Resultado esperado e fundamento:** 1.338; `COUNT(*)` em `agora.remuneracoes` com `ano = 2025 AND mes = 1` (manuscrito 6.1)
@@ -86,7 +92,7 @@ Excluídos: D4, D6 e D7 (texto da pergunta não registrado). Observação do tes
 - **Limitações:** o SQL de P1 não foi capturado; a execução se sustenta na pergunta visível no campo do print e na redação da resposta, que repete os termos da pergunta. O valor 9.484 coincide com a contagem de lançamentos de rubricas em jan/2025 (EV-12), mas a causa não foi verificada.
 
 ### EV-02 — Agrupamento mensal em 2025
-- **Data e horário:** 25/11/2026, ~09h35 e ~09h50 · **Ambiente / versão / commit:** como EV-01 · **Tipo:** teste funcional
+- **Data e horário:** 25/11/2026, ~09h35 e ~09h50 · **Ambiente / versão / commit:** como EV-01, com a mesma distinção entre 24–27/11 e 05/12 · **Tipo:** teste funcional
 - **Pergunta:** "Gere uma TABELA com a quantidade de registros de remuneração por mês de 2025, ordenada por mês"
 - **Resultado esperado:** jan 1.338 · fev 1.379 · mar 1.348 · abr 1.357 · mai 1.355 · jun 1.347; gráfico "Evolução — Quantidade de registros" (manuscrito 6.2)
 - **Estado da LLM:** ANSWER · **SQL:** `SELECT mes, COUNT(*) AS quantidade_registros FROM agora.remuneracoes WHERE ano = 2025 GROUP BY mes ORDER BY mes` (igual ao do manuscrito)
@@ -97,7 +103,7 @@ Excluídos: D4, D6 e D7 (texto da pergunta não registrado). Observação do tes
 - **Observações:** no print P2, os rótulos do eixo Y aparecem todos como "1,4". Em nova execução, em 27/11/2026 (~09h10), a dica do ponto de fevereiro exibiu "Quantidade de registros: 1,38" para o valor 1.379 da tabela (`P6_grafico_tooltip_fevereiro.png`; ver achado A42).
 
 ### EV-03 — Pergunta ambígua
-- **Data e horário:** 25/11/2026, ~10h36 · **Tipo:** teste funcional
+- **Data e horário:** 25/11/2026, ~10h36 · **Ambiente / versão / commit:** como EV-01 · **Tipo:** teste funcional
 - **Perguntas:** "Ranking da remuneração por unidade em janeiro"; "Qual foi o maior valor?"
 - **Resultado esperado:** NEEDS_CLARIFICATION (`docs/contratos.md`, seção 2)
 - **Estado da LLM:** NEEDS_CLARIFICATION nas duas · **SQL:** nenhum
@@ -106,14 +112,14 @@ Excluídos: D4, D6 e D7 (texto da pergunta não registrado). Observação do tes
 - **Limitações:** o texto das perguntas não aparece na cópia (campo limpo após o envio); as perguntas foram sugeridas na conversa e confirmadas pelo testador.
 
 ### EV-04 — Informação não disponível
-- **Data e horário:** 25/11/2026, ~09h36 e ~09h50 · **Tipo:** teste funcional
+- **Data e horário:** 25/11/2026, ~09h36 e ~09h50 · **Ambiente / versão / commit:** como EV-01 · **Tipo:** teste funcional
 - **Pergunta:** "Quantos processos judiciais foram julgados em 2025?"
 - **Resultado esperado:** NOT_ANSWERABLE (`docs/contratos.md`, seção 2)
 - **Estado da LLM:** NOT_ANSWERABLE (2 de 2) · **SQL:** nenhum · **Tokens:** 18.726; 18.680
 - **Resultado:** aprovado · **Evidência:** `paineis_texto_bruto.md` (T10); `P3_processos_judiciais.png`
 
 ### EV-05 — Período fora da base
-- **Data e horário:** 25/11/2026, ~09h36 e ~09h50 · **Tipo:** teste funcional
+- **Data e horário:** 25/11/2026, ~09h36 e ~09h50 · **Ambiente / versão / commit:** como EV-01 · **Tipo:** teste funcional
 - **Pergunta:** "Quantos registros de remuneração existem em março de 2024?"
 - **Resultado esperado:** não apresentar valor inexistente na base (README: base jan–jun/2025)
 - **Estado da LLM:** ANSWER · **SQL:** `SELECT COUNT(*) AS quantidade_registros FROM agora.remuneracoes WHERE ano = 2024 AND mes = 3`
@@ -124,7 +130,7 @@ Excluídos: D4, D6 e D7 (texto da pergunta não registrado). Observação do tes
 ## 6. Checagem de conformidade (modelo da equipe)
 
 - [x] O dado veio de execução ou de fonte técnica identificável (painéis copiados, prints, código com commit)
-- [x] Data, ambiente e versão foram informados (versão declarada pela API; identidade com o commit não verificada)
+- [x] Data, ambiente e versão foram informados (versão declarada pela API em 26/11; commit instalado confirmado pela coordenação em 05/12, e não nas datas dos testes)
 - [x] Não foram expostos dados pessoais ou segredos (nomes omitidos nos textos; P5 usado na versão pixelada)
 - [x] O SQL corresponde à pergunta e à unidade de contagem desejada (exceções registradas: EV-01/P1, EV-10, EX-01 a EX-03)
 - [x] Não foi afirmada média de desempenho com base em uma única medição (latência medida uma vez: 10,94 s, EV-09); percepção do testador, sem cronômetro, de tempo semelhante (~10 s) nas demais execuções, registrada como observação

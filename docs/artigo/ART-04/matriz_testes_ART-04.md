@@ -2,7 +2,7 @@
 
 **Responsável:** Gustavo Inácio de Souza (UERR)
 **Ambiente:** navegador Brave, Windows 11 · aplicação https://agora.grupolealferreira.com.br/
-**Datas:** 24/11/2026 (exploração), 25/11/2026 (execução) e 26/11/2026 (revisão de código e um teste exploratório)
+**Datas:** 24/11/2026 (exploração), 25/11/2026 (execução), 26/11/2026 (revisão de código e um teste exploratório) e 27/11/2026 (nova execução do gráfico, print P6)
 **Versão:** três momentos distintos.
 (1) 12/11/2026: observações do manuscrito v2, sem informação de versão.
 (2) 24–27/11/2026 (testes desta matriz): a API publicada declarava a versão 0.3.0 (`/openapi.json`, 26/11/2026), a mesma do commit `ca99ed5` (20/08/2026), sem alterações de código até 24/11/2026. O commit instalado nessas datas não foi verificado.
@@ -10,7 +10,7 @@
 Posterior: em 09/12/2026 a produção passou à versão 0.3.1 (commit `e46aa4f`, VTF-05). Os testes desta matriz referem-se à 0.3.0.
 **Manuscrito de referência:** `Artigo_Agora_Desenvolvimento_Software_v2.docx` (observações de 12/11/2026)
 **Formato:** segue `docs/artigo/modelo_evidencias.md`. Situação: aprovado | reprovado | inconclusivo | não executado.
-**Evidências:** `evidencias/paineis_texto_bruto.md` (texto de cada painel), prints P1–P5 e `evidencias/validador_sql_ca99ed5.txt`.
+**Evidências:** `evidencias/paineis_texto_bruto.md` (texto de cada painel), prints P1–P6 e `evidencias/validador_sql_ca99ed5.txt`.
 
 > Execuções isoladas, registradas uma a uma. Nenhum valor desta matriz é média ou taxa, e esta verificação não é avaliação estatística de acurácia.
 
